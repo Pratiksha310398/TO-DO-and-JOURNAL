@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mood journal and priorities</title>
+<meta name="claude:search" content="A two-screen mobile app: a mood journal where you pick how you feel from five drawn faces and write an entry with a mood-matched prompt, and a to-do list sorted by High, Medium and Low priority. Any journal entry can become a task with one tap, and lines starting with todo: turn into tasks automatically. Colours shift with your mood, tasks tick off with a progress ring, and entries show as a weekly mood strip. Like a daily diary, mood tracker and task planner in one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--card:light-dark(#f4f3f1,#1d2024);--line:light-dark(#e6e3df,#2b2f35);--ink:light-dark(#16181b,#f2f1ee);--soft:light-dark(#5d6168,#a3a8b0);--m:#1fae9b;--back:light-dark(#ece8e2,#08090b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--back);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden;display:grid;place-items:center}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+.phone{position:relative;width:100%;height:100%;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:560px) and (min-height:640px){.phone{width:400px;height:min(860px,calc(100% - 40px));border-radius:44px;box-shadow:0 30px 80px #0003,0 0 0 10px light-dark(#16181b,#2a2d32)}}
+.track{flex:1;display:flex;width:200%;transition:transform .45s cubic-bezier(.2,.8,.2,1);min-height:0}
+.track.todo{transform:translateX(-50%)}
+.scr{width:50%;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px}
+.hero{background:var(--m);color:#16181b;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 26px;border-radius:0 0 32px 32px;transition:background .5s}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:36px;font-weight:600;opacity:.8}
+h1{font-size:34px;line-height:1.05;margin:10px 0 4px;font-weight:800;letter-spacing:-.02em}
+.sub{margin:0;font-size:16px;opacity:.85}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:20px}
+.mood{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 6px;border-radius:18px;font-size:13px;font-weight:600;transition:transform .25s,background .25s}
+.mood svg{width:46px;height:46px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.mood[aria-pressed=true]{background:#fff;box-shadow:0 6px 18px #0000002a}
+.mood[aria-pressed=true] svg{transform:scale(1.18) rotate(-6deg)}
+.mood:active svg{transform:scale(.9)}
+.wrap{padding:0 20px}
+.write{padding:18px 0 4px}
+.prompt{font-weight:600;margin:0 0 8px;font-size:16px}
+textarea{width:100%;min-height:110px;resize:none;border:0;background:var(--card);border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.5}
+textarea:focus{outline:2px solid var(--m)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+.count{font-size:13px;color:var(--soft)}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.95)}.btn:disabled{opacity:.35;cursor:default}
+h2{font-size:20px;margin:26px 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:13px;color:var(--soft);font-weight:500}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--soft)}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dot{width:100%;aspect-ratio:1;max-width:40px;border-radius:14px;background:var(--card);display:grid;place-items:center;transition:transform .2s}
+.dot svg{width:78%;height:78%}
+.day.today b{color:var(--ink)}
+.entry{display:flex;gap:12px;padding:14px;background:var(--card);border-radius:20px;margin-bottom:10px;animation:pop .35s ease-out}
+.entry svg{width:36px;height:36px;flex:none}
+.entry p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.x{width:44px;height:44px;margin:-12px -12px -12px 0;color:var(--soft);font-size:20px;flex:none;border-radius:50%}
+.x:hover{color:var(--ink)}
+.empty{padding:22px;border:2px dashed var(--line);border-radius:20px;text-align:center;color:var(--soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;background:var(--card);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px;transition:background .2s,color .2s}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ring{width:76px;height:76px;flex:none;position:relative;display:grid;place-items:center;font-weight:800;font-size:18px}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .bgc{stroke:#16181b26}.ring .fg{stroke:#16181b;stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.th{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.hint{margin:14px 0 0;background:#ffffffa6;border-radius:16px;padding:10px 14px;font-size:15px;display:flex;gap:10px;align-items:center}
+.hint[hidden]{display:none}
+.hint svg{width:28px;height:28px;flex:none}
+form.add{padding:18px 0 4px}
+.add input{width:100%;height:48px;border:0;background:var(--card);border-radius:14px;padding:0 14px;font-size:16px}
+.add input:focus{outline:2px solid var(--m)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border-radius:999px;padding:4px;flex:1}
+.seg button{min-height:38px;border-radius:999px;font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center;justify-content:center;transition:background .2s}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 2px 8px #0000001f}
+.seg i{width:9px;height:9px;border-radius:50%}
+.addb{width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:26px;flex:none;display:grid;place-items:center;transition:transform .2s}
+.addb:active{transform:rotate(90deg) scale(.9)}
+.grp{font-size:13px;font-weight:700;color:var(--soft);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.grp i{width:10px;height:10px;border-radius:50%}
+.task{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:18px;padding:4px 4px 4px 6px;margin-bottom:8px;animation:pop .3s ease-out;transition:opacity .3s}
+.task.done{opacity:.55}
+.task.done .tt{text-decoration:line-through}
+.chk{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.chk span{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--c);display:grid;place-items:center;transition:background .25s,transform .25s}
+.task.done .chk span{background:var(--c);transform:scale(1.08)}
+.chk svg{width:14px;height:14px;opacity:0;transition:opacity .2s}
+.task.done .chk svg{opacity:1}
+.tt{flex:1;overflow-wrap:anywhere;padding:8px 0}
+.pri{min-height:32px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--c);color:#16181b;flex:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:var(--bg);padding:6px 20px calc(6px + env(safe-area-inset-bottom,0px))}
+.tab{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--soft);border-radius:16px;transition:color .2s}
+.tab svg{width:26px;height:26px;transition:transform .3s}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[aria-selected=true] svg{transform:translateY(-2px)}
+.tab[aria-selected=true]::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--m);margin-top:2px}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 6px 6px 16px;display:flex;justify-content:space-between;align-items:center;transform:translateY(140%);opacity:0;transition:.3s}
+.toast{pointer-events:none}.toast.on{transform:none;opacity:1;pointer-events:auto}
+.toast button{min-height:40px;padding:0 14px;color:var(--m);font-weight:700}
+.note{font-size:13px;color:var(--soft);text-align:center;margin:18px 0 0}
+claude-share{margin-left:auto}
+.tip{font-size:13px;color:var(--soft);margin:8px 2px 0}
+.tip b{color:var(--ink);font-weight:600}
+.acts{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.mk{min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);transition:transform .15s}
+.mk:active{transform:scale(.95)}
+.mk svg{width:16px;height:16px}
+.lk{font-size:13px;color:var(--soft)}
+.src{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%}
+.src svg{width:24px;height:24px}
+.entry.flash{animation:flash 1.4s}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--m)}}
+.scrim{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.scrim,.sheet{z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 4px;font-size:20px;display:flex;gap:10px;align-items:center}
+.sheet h3 svg{width:30px;height:30px}
+.quote{margin:0 0 12px;color:var(--soft);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sheet input{width:100%;height:48px;border:0;background:var(--card);border-radius:14px;padding:0 14px;font-size:16px}
+.sheet input:focus{outline:2px solid var(--m)}
+.sheet .row{margin-top:12px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes burst{50%{transform:scale(1.25)}}
+.burst{animation:burst .4s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="track" id="track">
+    <section class="scr" id="s-journal" aria-label="Journal">
+      <div class="hero">
+        <div class="top"><span id="today"></span><claude-share></claude-share></div>
+        <h1 id="jh">How are you feeling?</h1>
+        <p class="sub" id="jsub">Tap a face to set today's mood.</p>
+        <div class="moods" id="moods" role="group" aria-label="Mood"></div>
+      </div>
+      <div class="wrap">
+        <div class="write">
+          <p class="prompt" id="prompt">Pick a mood above and the page will hand you a prompt.</p>
+          <textarea id="jtext" placeholder="Write a few lines…" aria-label="Journal entry"></textarea>
+          <div class="row"><span class="count" id="count">0 words</span><button class="btn" id="save" disabled>Save entry</button></div>
+          <p class="tip">Start a line with <b>todo:</b> and it lands on your to-do list when you save.</p>
+        </div>
+        <h2>This week <small id="wsum"></small></h2>
+        <div class="week" id="week"></div>
+        <h2>Entries <small id="ecount"></small></h2>
+        <div class="chips" id="efilter" style="margin-bottom:12px"></div>
+        <div id="entries"></div>
+      </div>
+    </section>
+    <section class="scr" id="s-todo" aria-label="To-do">
+      <div class="hero">
+        <div class="top"><span id="today2"></span></div>
+        <div class="th">
+          <div><h1>Priorities</h1><p class="sub" id="tsub">Nothing on the list yet.</p></div>
+          <div class="ring" aria-hidden="true"><svg viewBox="0 0 76 76"><circle class="bgc" cx="38" cy="38" r="32"/><circle class="fg" id="ringfg" cx="38" cy="38" r="32" stroke-dasharray="201" stroke-dashoffset="201"/></svg><span id="pct">0%</span></div>
+        </div>
+        <div class="hint" id="hint" hidden></div>
+      </div>
+      <div class="wrap">
+        <form class="add" id="addf">
+          <input id="tin" placeholder="Add a task…" autocomplete="off" aria-label="New task">
+          <div class="row"><div class="seg" id="seg" role="group" aria-label="Priority"></div><button class="addb" aria-label="Add task">+</button></div>
+        </form>
+        <h2>Show</h2>
+        <div class="chips" id="tfilter"></div>
+        <div id="tasks"></div>
+      </div>
+    </section>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-journal" data-t="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/></svg>Journal</button>
+    <button class="tab" role="tab" id="tab-todo" data-t="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 2 2 3-3"/><path d="m4 13 2 2 3-3"/><path d="M13 7h7M13 14h7M5 20h15"/></svg>To-do</button>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shh" inert>
+    <div class="grab"></div>
+    <h3 id="shh"><span id="shface"></span>Turn into a task</h3>
+    <p class="quote" id="shq"></p>
+    <input id="shin" autocomplete="off" aria-label="Task title">
+    <div class="row"><div class="seg" id="shseg" role="group" aria-label="Priority"></div></div>
+    <div class="row"><button type="button" class="chip" id="shx">Cancel</button><button class="btn" id="shadd">Add to to-do</button></div>
+  </form>
+  <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MOODS=[
+ {k:'radiant',n:'Radiant',c:'#ffbd2e',h:'Feeling radiant',p:'What made today shine? Capture it before it fades.',
+  f:'<path d="M12 15q2-3 4 0M24 15q2-3 4 0" stroke="#16181b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M11 21q9 12 18 0z" fill="#16181b"/><path d="M14 24q6 4 12 0" fill="#ff7a6b"/>'},
+ {k:'calm',n:'Calm',c:'#2fc4ad',h:'Calm and steady',p:'What is keeping you grounded right now?',
+  f:'<path d="M11 17q3 2.5 6 0M23 17q3 2.5 6 0" stroke="#16181b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M14 24q6 4.5 12 0" stroke="#16181b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'},
+ {k:'meh',n:'Meh',c:'#c9bfa8',h:'Just okay',p:'Nothing special is still something. What happened today?',
+  f:'<circle cx="14" cy="16" r="2.3" fill="#16181b"/><circle cx="26" cy="16" r="2.3" fill="#16181b"/><path d="M14 25h12" stroke="#16181b" stroke-width="2.4" stroke-linecap="round"/>'},
+ {k:'low',n:'Low',c:'#6c94f5',h:'Feeling low',p:'Go gently. What is weighing on you today?',
+  f:'<path d="M11 13l5 2M29 13l-5 2" stroke="#16181b" stroke-width="2.2" stroke-linecap="round"/><circle cx="14.5" cy="18" r="2.2" fill="#16181b"/><circle cx="25.5" cy="18" r="2.2" fill="#16181b"/><path d="M14 28q6-5 12 0" stroke="#16181b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M27.5 21q1.6 3 0 4.4q-1.6-1.4 0-4.4z" fill="#ffffff"/>'},
+ {k:'tense',n:'Stressed',c:'#ff6a4d',h:'Under pressure',p:'Name the pressure. What is one thing you could let go of?',
+  f:'<path d="M10 12l6 3M30 12l-6 3" stroke="#16181b" stroke-width="2.4" stroke-linecap="round"/><circle cx="14.5" cy="18" r="2.3" fill="#16181b"/><circle cx="25.5" cy="18" r="2.3" fill="#16181b"/><path d="M12 26q2-3 4 0t4 0t4 0t4 0" stroke="#16181b" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
+];
+const M=Object.fromEntries(MOODS.map(m=>[m.k,m]));
+const face=(k,shade)=>{const m=M[k];return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="18" fill="#00000018"/><circle cx="20" cy="20" r="18" fill="${m.c}"/><path d="M8 13a14 14 0 0 1 10-8" stroke="#ffffff80" stroke-width="2.5" fill="none" stroke-linecap="round"/>${m.f}</svg>`};
+const PRI=[{v:1,n:'High',c:'#ff6a4d'},{v:2,n:'Medium',c:'#ffbd2e'},{v:3,n:'Low',c:'#2fc4ad'}];
+const P=Object.fromEntries(PRI.map(p=>[p.v,p]));
+
+/* ---------- state ---------- */
+const LS='moodjournal.v1';
+let S={entries:[],tasks:[]};
+try{const s=JSON.parse(localStorage.getItem(LS));if(s&&Array.isArray(s.entries))S=s}catch(e){}
+const hot=window.claude?.hot;
+const ui={tab:'journal',mood:null,draft:'',pri:1,tf:0,ef:''};
+let db=null,base=null,pending=[],undoFn=null,tt;
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function remote(op,k,o){
+  if(!db){pending.push([op,k,o]);return}
+  const d=db.doc(base+k+'/'+(op==='set'?o.id:o));
+  (op==='set'?d.set(o):d.delete()).catch(()=>toast('Saved on this device only'));
+}
+function put(k,o){const i=S[k].findIndex(x=>x.id===o.id);i<0?S[k].push(o):S[k][i]=o;saveLocal();remote('set',k,o);render()}
+function del(k,id){S[k]=S[k].filter(x=>x.id!==id);saveLocal();remote('del',k,id);render()}
+(async()=>{try{
+  const c=window.claude;if(!c?.use)return;
+  const [d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;
+  const id=await u.id();if(!id)return;
+  db=d;base='data/users/'+id+'/lists/';
+  pending.forEach(([op,k,o])=>remote(op,k,o));pending=[];
+  for(const k of ['entries','tasks'])db.collection(base+k).onSnapshot(s=>{
+    if(s.metadata?.fromCache&&!s.docs.length)return;
+    S[k]=s.docs.map(x=>({...x.data()}));saveLocal();render();
+  },()=>{});
+}catch(e){}})();
+
+/* ---------- helpers ---------- */
+const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const fmtDay=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+const fmtTime=t=>{const d=new Date(t),n=new Date();const same=dayKey(d)===dayKey(n);const y=new Date(n);y.setDate(n.getDate()-1);
+  return (same?'Today':dayKey(d)===dayKey(y)?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}))+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const latestMood=()=>{const t=dayKey(Date.now());const e=[...S.entries].filter(x=>dayKey(x.ts)===t).sort((a,b)=>b.ts-a.ts)[0];return ui.mood||e?.mood||null};
+function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo||null;$('undo').hidden=!undo;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+
+/* ---------- render ---------- */
+function render(){
+  const lm=latestMood(),mood=M[lm];
+  document.documentElement.style.setProperty('--m',mood?mood.c:'#2fc4ad');
+  $('today').textContent=$('today2').textContent=fmtDay(new Date());
+  // tabs
+  $('track').classList.toggle('todo',ui.tab==='todo');
+  for(const t of ['journal','todo']){$('tab-'+t).setAttribute('aria-selected',ui.tab===t);$('s-'+t).inert=ui.tab!==t}
+  // journal
+  $('moods').innerHTML=MOODS.map(m=>`<button class="mood" data-m="${m.k}" aria-pressed="${ui.mood===m.k}">${face(m.k)}${m.n}</button>`).join('');
+  const sel=M[ui.mood];
+  $('jh').textContent=sel?sel.h:'How are you feeling?';
+  $('jsub').textContent=sel?'Tap another face to change it.':"Tap a face to set today's mood.";
+  $('prompt').textContent=sel?sel.p:'Pick a mood above and the page will hand you a prompt.';
+  const w=ui.draft.trim()?ui.draft.trim().split(/\s+/).length:0;
+  $('count').textContent=w+(w===1?' word':' words');
+  $('save').disabled=!(ui.mood&&ui.draft.trim());
+  $('save').textContent=!ui.mood&&ui.draft.trim()?'Pick a mood':'Save entry';
+  // week
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  let logged=0;
+  $('week').innerHTML=days.map((d,i)=>{const es=S.entries.filter(e=>dayKey(e.ts)===dayKey(d)).sort((a,b)=>b.ts-a.ts);if(es.length)logged++;
+    return `<div class="day${i===6?' today':''}"><div class="dot" title="${es.length?esc(M[es[0].mood]?.n||''):'No entry'}">${es.length&&M[es[0].mood]?face(es[0].mood):''}</div><b>${d.toLocaleDateString(undefined,{weekday:'narrow'})}</b></div>`}).join('');
+  $('wsum').textContent=logged+' of 7 days logged';
+  // entries
+  $('efilter').innerHTML=[{k:'',n:'All'},...MOODS].map(m=>`<button class="chip" data-ef="${m.k}" aria-pressed="${ui.ef===m.k}">${m.k?`<i style="background:${m.c}"></i>`:''}${m.n}</button>`).join('');
+  const list=S.entries.filter(e=>M[e.mood]&&(!ui.ef||e.mood===ui.ef)).sort((a,b)=>b.ts-a.ts);
+  $('ecount').textContent=S.entries.length?S.entries.length+(S.entries.length===1?' entry':' entries'):'';
+  $('entries').innerHTML=list.length?list.map(e=>`<article class="entry" id="e-${esc(e.id)}">${face(e.mood)}<div style="flex:1"><div class="meta"><span><b style="color:var(--ink)">${M[e.mood].n}</b> · ${esc(fmtTime(e.ts))}</span><button class="x" data-de="${esc(e.id)}" aria-label="Delete entry">×</button></div><p>${esc(e.text)}</p><div class="acts"><button class="mk" data-mk="${esc(e.id)}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>Make a task</button>${(n=>n?`<span class="lk">${n} ${n===1?'task':'tasks'} from this</span>`:'')(S.tasks.filter(t=>t.src===e.id).length)}</div></div></article>`).join('')
+    :`<div class="empty">${S.entries.length?'No entries with this mood yet.':'Your entries will collect here. Pick a mood, write a line, save.'}</div>`;
+  // todo
+  $('seg').innerHTML=PRI.map(p=>`<button type="button" data-p="${p.v}" aria-pressed="${ui.pri===p.v}"><i style="background:${p.c}"></i>${p.n}</button>`).join('');
+  $('tfilter').innerHTML=[{v:0,n:'All'},...PRI].map(p=>`<button class="chip" data-tf="${p.v}" aria-pressed="${ui.tf===p.v}">${p.v?`<i style="background:${p.c}"></i>`:''}${p.n}</button>`).join('');
+  const T=S.tasks,done=T.filter(t=>t.done).length,pct=T.length?Math.round(done/T.length*100):0;
+  $('pct').textContent=pct+'%';$('ringfg').style.strokeDashoffset=201-201*pct/100;
+  const openHigh=T.filter(t=>!t.done&&t.pri===1).length;
+  $('tsub').textContent=T.length?`${done} of ${T.length} done${openHigh?` · ${openHigh} high left`:''}`:'Nothing on the list yet.';
+  const hint=$('hint');
+  if(mood&&T.some(t=>!t.done)){hint.hidden=false;
+    const tip={radiant:'Big energy today. Take on a High task first.',calm:'Steady mood. A good day to clear Medium tasks too.',meh:'Pick one small win to get moving.',low:'Low energy. Do one High task, then rest.',tense:'Under pressure. Drop a Low task and protect your focus.'}[lm];
+    hint.innerHTML=face(lm)+'<span></span>';hint.lastChild.textContent=tip}else hint.hidden=true;
+  const shown=T.filter(t=>!ui.tf||t.pri===ui.tf);
+  $('tasks').innerHTML=shown.length?PRI.filter(p=>shown.some(t=>t.pri===p.v)).map(p=>{
+    const ts=shown.filter(t=>t.pri===p.v).sort((a,b)=>(a.done-b.done)||(a.ts-b.ts));
+    return `<div class="grp"><i style="background:${p.c}"></i>${p.n} priority · ${ts.filter(t=>!t.done).length} open</div>`+ts.map(t=>`<div class="task${t.done?' done':''}" style="--c:${P[t.pri].c}"><button class="chk" data-tk="${esc(t.id)}" aria-label="${t.done?'Mark not done':'Mark done'}" aria-pressed="${!!t.done}"><span><svg viewBox="0 0 14 14" fill="none" stroke="#16181b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 3 3 5-6"/></svg></span></button><span class="tt">${esc(t.title)}</span>${(s=>s&&M[s.mood]?`<button class="src" data-src="${esc(s.id)}" aria-label="Open the ${M[s.mood].n} journal entry this came from" title="From your journal">${face(s.mood)}</button>`:'')(t.src&&S.entries.find(x=>x.id===t.src))}<button class="pri" data-cy="${esc(t.id)}" title="Tap to change priority">${P[t.pri].n}</button><button class="x" style="margin:0" data-dt="${esc(t.id)}" aria-label="Delete task">×</button></div>`).join('')}).join('')
+    :`<div class="empty" style="margin-top:16px">${T.length?'Nothing at this priority.':'Start with one of these:'}${T.length?'':`<div class="chips" style="justify-content:center;margin-top:12px">${['Drink water','Reply to emails','10-minute walk'].map((s,i)=>`<button class="chip" data-sug="${i}">${s}</button>`).join('')}</div>`}</div>`;
+}
+
+/* ---------- events ---------- */
+function go(t){ui.tab=t;if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);render()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='journal'||h==='todo'){ui.tab=h;render()}});
+$('moods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;ui.mood=ui.mood===b.dataset.m?null:b.dataset.m;render();$('moods').querySelector(`[data-m="${b.dataset.m}"]`)?.focus()});
+$('jtext').addEventListener('input',e=>{ui.draft=e.target.value;const w=ui.draft.trim()?ui.draft.trim().split(/\s+/).length:0;$('count').textContent=w+(w===1?' word':' words');$('save').disabled=!(ui.mood&&ui.draft.trim());$('save').textContent=!ui.mood&&ui.draft.trim()?'Pick a mood':'Save entry'});
+$('save').addEventListener('click',()=>{if(!ui.mood||!ui.draft.trim())return;const m=ui.mood,id=uid(),now=Date.now();
+  const todos=ui.draft.split('\n').map(l=>l.match(/^\s*(?:[-*]\s*)?(?:todo:|\[ \])\s*(.+)/i)?.[1].trim()).filter(Boolean);
+  put('entries',{id,mood:m,text:ui.draft.trim(),ts:now});
+  todos.forEach((t,i)=>put('tasks',{id:uid(),title:t.slice(0,140),pri:SUG[m],done:false,ts:now+i,src:id}));
+  ui.draft='';$('jtext').value='';ui.ef='';render();
+  toast(M[m].n+' entry saved'+(todos.length?` · ${todos.length} ${todos.length===1?'task':'tasks'} added`:''))});
+$('efilter').addEventListener('click',e=>{const b=e.target.closest('[data-ef]');if(b){ui.ef=b.dataset.ef;render()}});
+$('entries').addEventListener('click',e=>{const mk=e.target.closest('[data-mk]');if(mk){openSheet(mk.dataset.mk);return}const b=e.target.closest('[data-de]');if(!b)return;const o=S.entries.find(x=>x.id===b.dataset.de);del('entries',o.id);toast('Entry deleted',()=>put('entries',o))});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){ui.pri=+b.dataset.p;render()}});
+$('tfilter').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(b){ui.tf=+b.dataset.tf;render()}});
+$('addf').addEventListener('submit',e=>{e.preventDefault();const v=$('tin').value.trim();if(!v){$('tin').focus();return}put('tasks',{id:uid(),title:v,pri:ui.pri,done:false,ts:Date.now()});$('tin').value='';if(ui.tf&&ui.tf!==ui.pri){ui.tf=0;render()}});
+$('tasks').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.src){const id=b.dataset.src;ui.ef='';go('journal');const el=$('e-'+id);if(el){el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
+  if(b.dataset.sug){put('tasks',{id:uid(),title:b.textContent,pri:ui.pri,done:false,ts:Date.now()});return}
+  const id=b.dataset.tk||b.dataset.cy||b.dataset.dt,t=S.tasks.find(x=>x.id===id);if(!t)return;
+  if(b.dataset.tk){const n={...t,done:!t.done};put('tasks',n);if(n.done){$('pct').classList.remove('burst');void $('pct').offsetWidth;$('pct').classList.add('burst');if(S.tasks.every(x=>x.done))toast('All done. Nice work.')}}
+  else if(b.dataset.cy){put('tasks',{...t,pri:t.pri%3+1});$('tasks').querySelector(`[data-cy="${CSS.escape(id)}"]`)?.focus()}
+  else{del('tasks',id);toast('Task deleted',()=>put('tasks',t))}
+});
+$('undo').addEventListener('click',()=>{undoFn?.();undoFn=null;$('toast').classList.remove('on')});
+
+/* ---------- journal → task sheet ---------- */
+const SUG={radiant:1,calm:2,meh:2,low:1,tense:1};
+let shSrc=null,shPri=2,shBack=null;
+const drawSeg=()=>{$('shseg').innerHTML=PRI.map(p=>`<button type="button" data-p="${p.v}" aria-pressed="${shPri===p.v}"><i style="background:${p.c}"></i>${p.n}</button>`).join('')};
+function openSheet(id){const en=S.entries.find(x=>x.id===id);if(!en)return;$('toast').classList.remove('on');shSrc=id;shBack=document.activeElement;shPri=SUG[en.mood]||2;
+  $('shface').innerHTML=face(en.mood);$('shq').textContent='“'+en.text+'”';
+  $('shin').value=(en.text.split(/(?<=[.!?])\s+|\n/)[0]||'').replace(/^\s*(?:[-*]\s*)?(?:todo:|\[ \])\s*/i,'').slice(0,100);
+  drawSeg();$('sheet').inert=false;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>{$('shin').focus();$('shin').select()},50)}
+function closeSheet(){$('sheet').classList.remove('on');$('scrim').classList.remove('on');$('sheet').inert=true;shSrc=null;shBack?.focus?.()}
+$('shseg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){shPri=+b.dataset.p;drawSeg()}});
+$('shx').addEventListener('click',closeSheet);$('scrim').addEventListener('click',closeSheet);
+$('sheet').addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('sheet').addEventListener('submit',e=>{e.preventDefault();const v=$('shin').value.trim();if(!v){$('shin').focus();return}
+  const t={id:uid(),title:v,pri:shPri,done:false,ts:Date.now(),src:shSrc};closeSheet();put('tasks',t);
+  toast(P[t.pri].n+' task added',()=>del('tasks',t.id))});
+
+/* ---------- boot (keeps draft across reloads) ---------- */
+function start(d){
+  if(d&&typeof d==='object'){if(M[d.mood])ui.mood=d.mood;if(typeof d.draft==='string')ui.draft=d.draft;if(PRI.some(p=>p.v===d.pri))ui.pri=d.pri;if(typeof d.task==='string')$('tin').value=d.task}
+  const h=location.hash.slice(1);if(h==='journal'||h==='todo')ui.tab=h;else if(d?.tab==='todo')ui.tab='todo';
+  $('jtext').value=ui.draft;render();
+}
+hot?.snapshot?.(()=>({mood:ui.mood,draft:ui.draft,pri:ui.pri,tab:ui.tab,task:$('tin').value}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
